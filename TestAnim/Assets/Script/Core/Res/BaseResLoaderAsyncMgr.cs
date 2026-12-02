@@ -19,6 +19,7 @@ namespace NsLib.ResMgr {
         bool _OnTextLoaded(TextAsset target, ulong subID);
 		bool _OnMaterialLoaded (Material target, ulong subID);
 		bool _OnPrefabLoaded (GameObject target, ulong subID);
+		bool _OnAudioClipLoaded (AudioClip target, ulong subID);
         bool _OnScriptObjectLoaded(ScriptableObject target, ulong subID);
 
 
@@ -143,6 +144,36 @@ namespace NsLib.ResMgr {
 
 							if (m_ListernMap.TryGetValue(uuid, out listen) && listen != null) {
 								if (!listen._OnPrefabLoaded(target, subID))
+									ResourceMgr.Instance.DestroyObject(target);
+							} else {
+								ResourceMgr.Instance.DestroyObject(target);
+							}
+						} else {
+							IBaseResLoaderAsyncListener listen;
+							if (m_ListernMap.TryGetValue(uuid, out listen) && listen != null)
+								listen._OnLoadFail(subID);
+						}
+					}
+				}
+				, ResourceCacheType.rctRefAdd, loadPriority
+			);
+		}
+
+		public bool LoadAudioClipAsync(string fileName, IBaseResLoaderAsyncListener listener, ulong subID, int loadPriority = 0)
+		{
+			if (listener == null || string.IsNullOrEmpty(fileName))
+				return false;
+			int uuid = listener.UUID;
+			listener = null;
+
+			return ResourceMgr.Instance.LoadAudioClipAsync (fileName,
+				(float process, bool isDone, AudioClip target) => {
+					if (isDone) {
+						if (target != null) {
+							IBaseResLoaderAsyncListener listen;
+
+							if (m_ListernMap.TryGetValue(uuid, out listen) && listen != null) {
+								if (!listen._OnAudioClipLoaded(target, subID))
 									ResourceMgr.Instance.DestroyObject(target);
 							} else {
 								ResourceMgr.Instance.DestroyObject(target);
